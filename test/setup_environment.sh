@@ -75,6 +75,11 @@ BITBOX02_VERSION="firmware/v9.24.0"
 KEEPKEY_VERSION="v7.10.0"
 SPECULOS_VERSION="ed952a54801f59a71399462b5422976d84c817bb"  # Requires Python >=3.10 (v0.25.11+)
 JADE_VERSION="1.0.36"
+# TEMPORARY MUSIG2: Bitcoin Core's MuSig2 support for external signers is a draft
+# pull request on a forge that mirrors Bitcoin Core. A pull request has no branch
+# there, so it is pinned by the commit at its tip and fetched by that commit.
+BITCOIN_REPOSITORY="https://git.sprovoost.nl/npub1v25jqj332n630klwtqeqxgyrjl4alw4phmluhu2x6lcxzwy9m03suqexw3/bitcoin.git"
+BITCOIN_VERSION="9763fe4389c47ee88c9931c80896ea9249bdabe3"
 
 COLDCARD_VERSION="2026-07-31T0519-v5.6.0"
 COLDCARD_EDGE_VERSION="2026-07-31T1609-v6.6.0X"
@@ -452,30 +457,14 @@ if [[ -n ${build_bitbox02} ]]; then
 fi
 
 if [[ -n ${build_bitcoind} ]]; then
-    # Clone bitcoind if it doesn't exist, or update it if it does
-    bitcoind_setup_needed=false
+    # Clone bitcoind if it doesn't exist, then check out the pinned commit
     if [ ! -d "bitcoin" ]; then
-        git clone https://github.com/bitcoin/bitcoin.git
-        cd bitcoin
-        bitcoind_setup_needed=true
-    else
-        cd bitcoin
-        git reset --hard origin/master
-        git fetch
-
-        # Determine if we need to pull. From https://stackoverflow.com/a/3278427
-        UPSTREAM=${1:-'@{u}'}
-        LOCAL=$(git rev-parse @)
-        REMOTE=$(git rev-parse "$UPSTREAM")
-        BASE=$(git merge-base @ "$UPSTREAM")
-
-        if [ $LOCAL = $REMOTE ]; then
-            echo "Up-to-date"
-        elif [ $LOCAL = $BASE ]; then
-            git pull
-            bitcoind_setup_needed=true
-        fi
+        git clone --no-checkout "${BITCOIN_REPOSITORY}" bitcoin
     fi
+    cd bitcoin
+    git remote set-url origin "${BITCOIN_REPOSITORY}"
+    git fetch origin "${BITCOIN_VERSION}"
+    git checkout --detach FETCH_HEAD
 
     # Build bitcoind. This is super slow, but it is cached so it runs fairly quickly.
     pushd depends
