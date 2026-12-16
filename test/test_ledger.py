@@ -167,6 +167,26 @@ class TestLedgerGetXpub(DeviceTestCase):
         self.assertEqual(result['chaincode'], "1067f2a53975faf7ac265be505c1c50ef80a0dcbe1f53f50497c5618e8888dbd")
         self.assertEqual(result['pubkey'], "035879ca173a9c1b3f300ec587fb4cc6d54d618e30584e425c1b53b98828708f1d")
 
+class TestLedgerErrorDetails(DeviceTestCase):
+    def _register(self, name, fingerprint):
+        path = "m/48h/1h/0h/2h"
+        xpub = self.do_command(self.dev_args + ["getxpub", path])["xpub"]
+        cosigner = "[1a0f5425/48h/1h/0h/2h]tpubDF23ETNjCC283QmYZtJp26GqHkSa6Yw6vPqp3UkMsPCvBzRC4dMQzE1U3WwKsFsx3apUkQA4JHQDSmcC3N1yhE2gF1aKJA1CiVtNyA9Rv4H"
+        descriptor = f"wsh(sortedmulti(1,[{fingerprint}{path[1:]}]{xpub}/<0;1>/*,{cosigner}/<0;1>/*))"
+        return self.do_command(self.dev_args + ["registerdescriptor", name, descriptor])
+
+    def test_register_descriptor(self):
+        # The app reports both of these as SW_INCORRECT_DATA with a different error code
+        result = self._register("HWI_testing ", self.emulator.fingerprint)
+        self.assertEqual(result["code"], -13)
+        self.assertIn("0x6a80", result["error"])
+        self.assertIn("The name of the wallet policy is not acceptable (error code 0x0000)", result["error"])
+
+        result = self._register("HWI_testing", "00000001")
+        self.assertEqual(result["code"], -13)
+        self.assertIn("0x6a80", result["error"])
+        self.assertIn("No key in the wallet policy was recognized as internal (error code 0x0002)", result["error"])
+
 def ledger_test_suite(emulator, bitcoind, interface, legacy=False):
     dev_emulator = LedgerEmulator(emulator, legacy)
 
@@ -193,6 +213,7 @@ def ledger_test_suite(emulator, bitcoind, interface, legacy=False):
     suite.addTest(DeviceTestCase.parameterize(TestSignTx, bitcoind, emulator=dev_emulator, interface=interface, signtx_cases=signtx_cases))
     if not legacy:
         suite.addTest(DeviceTestCase.parameterize(TestRegisterDescriptor, bitcoind, emulator=dev_emulator, interface=interface, returns_registration=True))
+        suite.addTest(DeviceTestCase.parameterize(TestLedgerErrorDetails, bitcoind, emulator=dev_emulator, interface=interface))
 
     result = unittest.TextTestRunner(stream=sys.stdout, verbosity=2).run(suite)
     return result.wasSuccessful()
