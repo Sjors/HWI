@@ -17,3 +17,4 @@ As the library originally copied several functions and classes from HWI, the maj
 * Remove usage of `typing.Literal` (needed for Python 3.6 support)
 * Removed the `sign_message` function (to be reintroduced when message signing is available for both legacy and new clients).
 * Use `ledgercomm` relative import
+* Describe the error code that the app returns as response data for some errors (`error_codes.py`), instead of discarding it

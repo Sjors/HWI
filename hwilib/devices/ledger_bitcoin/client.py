@@ -19,6 +19,7 @@ from .client_base import (
     UnknownSignPsbtYieldedObject,
 )
 from .client_legacy import LegacyClient
+from .error_codes import describe_error_data
 from .errors import UnknownDeviceError
 from .exception import DeviceException, NotSupportedError
 from .merkle import get_merkleized_map_commitment
@@ -178,7 +179,7 @@ class NewClient(Client):
         sw, response = self._make_request(self.builder.get_extended_pubkey(path, display))
 
         if sw != 0x9000:
-            raise DeviceException(error_code=sw, ins=BitcoinInsType.GET_EXTENDED_PUBKEY)
+            raise DeviceException(error_code=sw, ins=BitcoinInsType.GET_EXTENDED_PUBKEY, message=describe_error_data(BitcoinInsType.GET_EXTENDED_PUBKEY, response))
 
         return response.decode()
 
@@ -198,7 +199,7 @@ class NewClient(Client):
         )
 
         if sw != 0x9000:
-            raise DeviceException(error_code=sw, ins=BitcoinInsType.REGISTER_WALLET)
+            raise DeviceException(error_code=sw, ins=BitcoinInsType.REGISTER_WALLET, message=describe_error_data(BitcoinInsType.REGISTER_WALLET, response))
 
         if len(response) != 64:
             raise RuntimeError(f"Invalid response length: {len(response)}")
@@ -238,7 +239,7 @@ class NewClient(Client):
         )
 
         if sw != 0x9000:
-            raise DeviceException(error_code=sw, ins=BitcoinInsType.GET_WALLET_ADDRESS)
+            raise DeviceException(error_code=sw, ins=BitcoinInsType.GET_WALLET_ADDRESS, message=describe_error_data(BitcoinInsType.GET_WALLET_ADDRESS, response))
 
         return response.decode()
 
@@ -310,7 +311,7 @@ class NewClient(Client):
         client_intepreter.add_known_list(input_commitments)
         client_intepreter.add_known_list(output_commitments)
 
-        sw, _ = self._make_request(
+        sw, response = self._make_request(
             self.builder.sign_psbt(
                 global_map, input_maps, output_maps, wallet, wallet_hmac
             ),
@@ -318,7 +319,7 @@ class NewClient(Client):
         )
 
         if sw != 0x9000:
-            raise DeviceException(error_code=sw, ins=BitcoinInsType.SIGN_PSBT)
+            raise DeviceException(error_code=sw, ins=BitcoinInsType.SIGN_PSBT, message=describe_error_data(BitcoinInsType.SIGN_PSBT, response))
 
         # parse results and return a structured version instead
         results = client_intepreter.yielded
@@ -338,7 +339,7 @@ class NewClient(Client):
         sw, response = self._make_request(self.builder.get_master_fingerprint())
 
         if sw != 0x9000:
-            raise DeviceException(error_code=sw, ins=BitcoinInsType.GET_EXTENDED_PUBKEY)
+            raise DeviceException(error_code=sw, ins=BitcoinInsType.GET_EXTENDED_PUBKEY, message=describe_error_data(BitcoinInsType.GET_EXTENDED_PUBKEY, response))
 
         return response
 
@@ -356,7 +357,7 @@ class NewClient(Client):
         sw, response = self._make_request(self.builder.sign_message(message_bytes, bip32_path), client_intepreter)
 
         if sw != 0x9000:
-            raise DeviceException(error_code=sw, ins=BitcoinInsType.GET_EXTENDED_PUBKEY)
+            raise DeviceException(error_code=sw, ins=BitcoinInsType.GET_EXTENDED_PUBKEY, message=describe_error_data(BitcoinInsType.GET_EXTENDED_PUBKEY, response))
 
         return base64.b64encode(response).decode('utf-8')
 
